@@ -1,0 +1,70 @@
+DATA: FILE = ../data/analysis_data.dat;
+
+VARIABLE:
+  NAMES = id w1d2 w1d5 w1d8 w2d2 w2d5 w2d8 w3d2 w3d5 w3d8
+          w4d2 w4d5 w4d8 w5d2 w5d5 w5d8 w6d2 w6d5 w6d8 nd1-nd5
+          famsup cent pgs pc1-pc10
+          female black hisp asian othrace parcol age1 linc
+          region psu wt1;
+  USEVARIABLES = w1d2-w6d8;
+  MISSING = ALL (-999);
+  IDVARIABLE = id;
+  ! because of the complex sampling design, weight the data and account for clustering
+  STRATIFICATION = region;
+  CLUSTER = psu;
+  WEIGHT = wt1;
+
+ANALYSIS:
+  TYPE = COMPLEX;
+  ESTIMATOR = MLR;
+
+MODEL:
+  ! wXd2 = blues, wXd5 = depressed, wXd8 = sad (CES-D items, X = wave)
+  ! loadings equal across waves (labels L2, L8)
+  dep1 BY w1d5
+          w1d2 (L2)
+          w1d8 (L8);
+  dep2 BY w2d5
+          w2d2 (L2)
+          w2d8 (L8);
+  dep3 BY w3d5
+          w3d2 (L2)
+          w3d8 (L8);
+  dep4 BY w4d5
+          w4d2 (L2)
+          w4d8 (L8);
+  dep5 BY w5d5
+          w5d2 (L2)
+          w5d8 (L8);
+  dep6 BY w6d5
+          w6d2 (L2)
+          w6d8 (L8);
+
+  ! item intercepts equal across waves (labels I2, I5, I8)
+  [w1d2 w2d2 w3d2 w4d2 w5d2 w6d2] (I2);
+  [w1d5 w2d5 w3d5 w4d5 w5d5 w6d5] (I5);
+  [w1d8 w2d8 w3d8 w4d8 w5d8 w6d8] (I8);
+
+  ! same item correlated across waves
+  w1d2 w1d5 w1d8 PWITH w2d2 w2d5 w2d8;
+  w1d2 w1d5 w1d8 PWITH w3d2 w3d5 w3d8;
+  w1d2 w1d5 w1d8 PWITH w4d2 w4d5 w4d8;
+  w1d2 w1d5 w1d8 PWITH w5d2 w5d5 w5d8;
+  w1d2 w1d5 w1d8 PWITH w6d2 w6d5 w6d8;
+  w2d2 w2d5 w2d8 PWITH w3d2 w3d5 w3d8;
+  w2d2 w2d5 w2d8 PWITH w4d2 w4d5 w4d8;
+  w2d2 w2d5 w2d8 PWITH w5d2 w5d5 w5d8;
+  w2d2 w2d5 w2d8 PWITH w6d2 w6d5 w6d8;
+  w3d2 w3d5 w3d8 PWITH w4d2 w4d5 w4d8;
+  w3d2 w3d5 w3d8 PWITH w5d2 w5d5 w5d8;
+  w3d2 w3d5 w3d8 PWITH w6d2 w6d5 w6d8;
+  w4d2 w4d5 w4d8 PWITH w5d2 w5d5 w5d8;
+  w4d2 w4d5 w4d8 PWITH w6d2 w6d5 w6d8;
+  w5d2 w5d5 w5d8 PWITH w6d2 w6d5 w6d8;
+
+  ! intercept only, no change over time
+  [dep1-dep6@0];
+  i BY dep1-dep6@1;
+  [i@0];
+
+OUTPUT: STDYX CINTERVAL;
